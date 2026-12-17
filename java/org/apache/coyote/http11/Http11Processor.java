@@ -754,9 +754,9 @@ public class Http11Processor extends AbstractProcessor {
         InputFilter[] inputFilters = inputBuffer.getFilters();
 
         // Parse transfer-encoding header
-        if (!http09) {
-            MessageBytes transferEncodingValueMB = headers.getValue("transfer-encoding");
-            if (transferEncodingValueMB != null) {
+        MessageBytes transferEncodingValueMB = headers.getValue("transfer-encoding");
+        if (transferEncodingValueMB != null) {
+            if (http11) {
                 List<String> encodingNames = new ArrayList<>();
                 if (TokenList.parseTokenList(headers.values("transfer-encoding"), encodingNames)) {
                     for (String encodingName : encodingNames) {
@@ -766,6 +766,11 @@ public class Http11Processor extends AbstractProcessor {
                     // Invalid transfer encoding
                     badRequest("http11processor.request.invalidTransferEncoding");
                 }
+            } else {
+                // Transfer-Encoding is not defined for HTTP/1.0 (or earlier).
+                // Ignoring it would let a front-end proxy and Tomcat disagree
+                // on where the request body ends so reject the request.
+                badRequest("http11processor.request.transferEncodingWithHttp10");
             }
         }
 
